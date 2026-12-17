@@ -1,0 +1,205 @@
+{
+  "college_name": "APEC PetroTechnic Higher College",
+  "ticket_prefix": "TO",
+  "timezone": "Asia/Atyrau",
+  "business_calendar": {
+    "workdays": [0, 1, 2, 3, 4],
+    "start": "09:00",
+    "end": "19:20",
+    "break_start": "12:50",
+    "break_end": "13:30",
+    "working_day_hours": 8,
+    "holidays": [
+      "2026-01-01",
+      "2026-01-02",
+      "2026-03-08",
+      "2026-03-21",
+      "2026-03-22",
+      "2026-03-23",
+      "2026-05-01",
+      "2026-05-07",
+      "2026-05-09",
+      "2026-07-06",
+      "2026-08-30",
+      "2026-10-25",
+      "2026-12-16",
+      "2027-01-01",
+      "2027-01-02"
+    ]
+  },
+  "priority_matrix": {
+    "high": {
+      "high": "P1",
+      "medium": "P2",
+      "low": "P3"
+    },
+    "medium": {
+      "high": "P2",
+      "medium": "P3",
+      "low": "P4"
+    },
+    "low": {
+      "high": "P3",
+      "medium": "P4",
+      "low": "P4"
+    }
+  },
+  "critical_location_bump": true,
+  "sla_targets": {
+    "P1": {
+      "label": "Critical",
+      "plain_label": "urgent priority",
+      "response_minutes": 15,
+      "resolution_minutes": 240,
+      "human_target": "within 4 working hours"
+    },
+    "P2": {
+      "label": "High",
+      "plain_label": "high priority",
+      "response_minutes": 30,
+      "resolution_minutes": 480,
+      "human_target": "within 1 working day (8 working hours)"
+    },
+    "P3": {
+      "label": "Medium",
+      "plain_label": "standard priority",
+      "response_minutes": 120,
+      "resolution_minutes": 1440,
+      "human_target": "within 3 working days"
+    },
+    "P4": {
+      "label": "Low",
+      "plain_label": "planned priority",
+      "response_minutes": 480,
+      "resolution_minutes": 2400,
+      "human_target": "within 5 working days"
+    }
+  },
+  "sla_warning_threshold_percent": 75,
+  "categories": [
+    "projector",
+    "pc",
+    "network",
+    "printer",
+    "board",
+    "other"
+  ],
+  "smtp": {
+    "host": "127.0.0.1",
+    "port": 10255,
+    "sender": "servicedesk@apec.edu.kz",
+    "use_builtin_sink_if_offline": true
+  },
+  "staff_placeholders": [
+    {
+      "name": "Technician Placeholder 1 (Pavilion 9)",
+      "role": "technician",
+      "email": "tech1.pav9@apec.edu.kz"
+    },
+    {
+      "name": "Technician Placeholder 2 (Pavilion 10)",
+      "role": "technician",
+      "email": "tech2.pav10@apec.edu.kz"
+    },
+    {
+      "name": "Manager Placeholder (IT Lead)",
+      "role": "manager",
+      "email": "it.manager@apec.edu.kz"
+    },
+    {
+      "name": "Client Placeholder (Student / Staff)",
+      "role": "client",
+      "email": "student.demo@apec.edu.kz"
+    }
+  ],
+  "pavilions": {
+    "Pavilion 9": [
+      { "room": "101", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "102", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "103", "floor": 1, "type": "Library", "critical": false },
+      { "room": "104", "floor": 1, "type": "Staff Office", "critical": false },
+      { "room": "105", "floor": 1, "type": "Server Room", "critical": true },
+      { "room": "106", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "107", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "108", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "109", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "110", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "111", "floor": 1, "type": "Assembly and Exam Hall", "critical": true },
+      { "room": "201", "floor": 2, "type": "Exam Computer Lab (ThinkStation)", "critical": true },
+      { "room": "202", "floor": 2, "type": "Computer Lab (ThinkStation)", "critical": false },
+      { "room": "203", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "204", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "205", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "206", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "207", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "208", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "209", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "210", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "211", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "212", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "213", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "214", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "215", "floor": 2, "type": "Staff Office", "critical": false },
+      { "room": "216", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "301", "floor": 3, "type": "Computer Lab (ThinkStation)", "critical": false },
+      { "room": "302", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "303", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "304", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "305", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "306", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "307", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "308", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "309", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "310", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "311", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "312", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "313", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "314", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "315", "floor": 3, "type": "Staff Office", "critical": false }
+    ],
+    "Pavilion 10": [
+      { "room": "101", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "102", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "103", "floor": 1, "type": "Study Lounge", "critical": false },
+      { "room": "104", "floor": 1, "type": "Staff Office", "critical": false },
+      { "room": "105", "floor": 1, "type": "Network Server Closet", "critical": true },
+      { "room": "106", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "107", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "108", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "109", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "110", "floor": 1, "type": "Classroom", "critical": false },
+      { "room": "111", "floor": 1, "type": "Exam Hall", "critical": true },
+      { "room": "201", "floor": 2, "type": "Exam Computer Lab (ThinkStation)", "critical": true },
+      { "room": "202", "floor": 2, "type": "Computer Lab (ThinkStation)", "critical": false },
+      { "room": "203", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "204", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "205", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "206", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "207", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "208", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "209", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "210", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "211", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "212", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "213", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "214", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "215", "floor": 2, "type": "Staff Office", "critical": false },
+      { "room": "216", "floor": 2, "type": "Classroom", "critical": false },
+      { "room": "301", "floor": 3, "type": "Computer Lab (ThinkStation)", "critical": false },
+      { "room": "302", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "303", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "304", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "305", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "306", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "307", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "308", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "309", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "310", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "311", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "312", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "313", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "314", "floor": 3, "type": "Classroom", "critical": false },
+      { "room": "315", "floor": 3, "type": "Staff Office", "critical": false }
+    ]
+  }
+}

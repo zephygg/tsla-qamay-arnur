@@ -1,0 +1,32 @@
+{
+  "ticket_created": {
+    "recipient_role": "client",
+    "subject": "Maintenance request {ticket_number} received",
+    "body": "Hello {client_name}, we received your maintenance request {ticket_number} for {location_name}. Based on how urgently this equipment is needed, your request was given {priority_words}. Our team plans to finish the repair by {expected_fix_words}. You can check updates anytime on your request status page at {status_url}."
+  },
+  "technician_assigned": {
+    "recipient_role": "client",
+    "subject": "Work started on your maintenance request {ticket_number}",
+    "body": "Hello {client_name}, {technician_name} started working on your maintenance request {ticket_number} on {started_words}. We still plan to complete the repair by {expected_fix_words}. You can view progress anytime at {status_url}."
+  },
+  "waiting_for_client": {
+    "recipient_role": "client",
+    "subject": "Information needed for your maintenance request {ticket_number}",
+    "body": "Hello {client_name}, we need a quick reply from you to continue working on request {ticket_number} in {location_name}. Specifically: {needed_from_client}. Your repair timer is paused while we wait, and work will continue as soon as you respond at {status_url}."
+  },
+  "resolved": {
+    "recipient_role": "client",
+    "subject": "Your maintenance request {ticket_number} is complete",
+    "body": "Hello {client_name}, our specialist finished working on your request {ticket_number} for {location_name}. Summary of work done: {resolution_note}. Please open {confirm_or_reopen_url} to confirm that everything works properly or to reopen the request if the issue remains."
+  },
+  "sla_warning_75": {
+    "recipient_role": "technician",
+    "subject": "Deadline approaching for maintenance request {ticket_number}",
+    "body": "Attention specialist: maintenance request {ticket_number} in {location_name} has reached three quarters of its promised repair time. Remaining working time before the deadline is {time_left_words}. Please complete the repair or update the client before {expected_fix_words}."
+  },
+  "sla_breached": {
+    "recipient_role": "technician_and_manager",
+    "subject": "Promised deadline missed for maintenance request {ticket_number}",
+    "body": "Urgent alert for specialist and service manager: maintenance request {ticket_number} in {location_name} passed its promised completion time of {expected_fix_words}. The request is currently overdue by {overdue_words}. Immediate escalation and client follow-up are required."
+  }
+}

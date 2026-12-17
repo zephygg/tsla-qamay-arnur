@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="page-head">
+  <div>
+    <h1>{{ t('stats_title') }}</h1>
+    <p class="muted">{{ t('stats_subtitle') }}</p>
+  </div>
+</section>
+
+<!-- KPI Summary Cards (FR7) -->
+<section class="kpi-grid">
+  <div class="card kpi-card">
+    <span class="kpi-label">{{ t('kpi_total') }}</span>
+    <strong class="kpi-value">{{ total }}</strong>
+    <span class="kpi-sub">Pavilions 9 &amp; 10 active database</span>
+  </div>
+
+  <div class="card kpi-card">
+    <span class="kpi-label">{{ t('kpi_sla_overall') }}</span>
+    <strong class="kpi-value {% if overall_sla_pct >= 90 %}text-success{% else %}text-warning{% endif %}">{{ overall_sla_pct }}%</strong>
+    <span class="kpi-sub">{{ within_sla_all }} of {{ total }} within deadline (Target ≥ 90%)</span>
+  </div>
+
+  <div class="card kpi-card">
+    <span class="kpi-label">{{ t('kpi_sla_resolved') }}</span>
+    <strong class="kpi-value text-success">{{ resolved_sla_pct }}%</strong>
+    <span class="kpi-sub">{{ resolved_within_sla }} of {{ resolved_count }} completed on time</span>
+  </div>
+
+  <div class="card kpi-card">
+    <span class="kpi-label">{{ t('kpi_avg_resp') }}</span>
+    <strong class="kpi-value">{{ avg_resp_min }} min</strong>
+    <span class="kpi-sub">Working minutes to first action</span>
+  </div>
+
+  <div class="card kpi-card">
+    <span class="kpi-label">{{ t('kpi_avg_res') }}</span>
+    <strong class="kpi-value">{{ avg_res_hours }} h</strong>
+    <span class="kpi-sub">Active working hours to fix</span>
+  </div>
+
+  <div class="card kpi-card">
+    <span class="kpi-label">{{ t('kpi_breached') }}</span>
+    <strong class="kpi-value {% if breached_count > 0 %}text-danger{% else %}text-success{% endif %}">{{ breached_count }}</strong>
+    <span class="kpi-sub">Escalated to specialist &amp; manager</span>
+  </div>
+</section>
+
+<!-- Breakdown Charts: By Priority & By Category -->
+<div class="two-col-equal">
+  <section class="card">
+    <div class="card-header">
+      <h2>{{ t('chart_by_priority') }}</h2>
+    </div>
+    <div class="bar-chart">
+      {% for p in ['P1', 'P2', 'P3', 'P4'] %}
+      {% set count = by_priority.get(p, 0) %}
+      {% set pct = (count / total * 100)|round(1) if total else 0 %}
+      <div class="bar-row">
+        <div class="bar-label">
+          <span class="prio-badge prio-{{ p }}">{{ p }}</span>
+          <span>{{ t('prio_plain_' ~ p).split('—')[0] }}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill prio-bar-{{ p }}" style="width: {{ pct }}%;"></div>
+        </div>
+        <div class="bar-val mono">{{ count }} ({{ pct }}%)</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>{{ t('chart_by_category') }}</h2>
+    </div>
+    <div class="bar-chart">
+      {% for cat, count in by_category.items() %}
+      {% set pct = (count / total * 100)|round(1) if total else 0 %}
+      <div class="bar-row">
+        <div class="bar-label">
+          <span>{{ t('cat_' ~ cat) }}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill cat-bar" style="width: {{ pct }}%;"></div>
+        </div>
+        <div class="bar-val mono">{{ count }} ({{ pct }}%)</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<!-- Breached Tickets Table -->
+<section class="card">
+  <div class="card-header">
+    <h2>{{ t('breached_table_title') }}</h2>
+  </div>
+  {% if breached_tickets %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('th_ticket') }}</th>
+          <th>{{ t('th_priority') }}</th>
+          <th>{{ t('th_location_cat') }}</th>
+          <th>{{ t('filter_status') }}</th>
+          <th>{{ t('sla_overdue_prefix') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for bt in breached_tickets %}
+        <tr>
+          <td><a class="mono ticket-link" href="{{ url_for('status_lookup', number=bt.number, email=bt.client_email) }}">{{ bt.number }}</a></td>
+          <td><span class="prio-badge prio-{{ bt.priority }}">{{ bt.priority }}</span></td>
+          <td>{{ bt.location_name }} — {{ t('cat_' ~ bt.category) }}</td>
+          <td><span class="status-pill status-{{ bt.status|replace(' ', '-')|lower }}">{{ t('status_' ~ bt.status) }}</span></td>
+          <td class="text-danger"><strong>{{ bt.overdue_words }}</strong> ({{ bt.sla.percent_used }}%)</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Zero breached tickets currently in database.</p>
+  {% endif %}
+</section>
+
+<!-- APEC Pavilions 9 & 10 Separate Room Lists Summary -->
+<section class="card">
+  <div class="card-header">
+    <h2>{{ t('pavilions_config_title') }}</h2>
+    <p class="muted">
+      Schedule: Monday–Friday {{ business_calendar.start }}–{{ business_calendar.end }}
+      (Break {{ business_calendar.break_start }}–{{ business_calendar.break_end }}), Asia/Atyrau •
+      Each pavilion maintains its own editable room array in <code>config.json</code>.
+    </p>
+  </div>
+  <div class="two-col-equal">
+    {% for pav_name, rooms in pavilions_grouped.items() %}
+    <div class="pavilion-box">
+      <h3>{{ pav_name }} ({{ rooms|length }} rooms)</h3>
+      <div class="room-pill-wrap">
+        {% for rm in rooms %}
+        <span class="room-pill {% if rm.critical %}critical{% endif %}" title="{{ rm.name }}">
+          {{ rm.room_code }}{% if rm.critical %} ★{% endif %}
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% endblock %}

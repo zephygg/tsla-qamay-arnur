@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="card lookup-card">
+  <div class="card-header">
+    <h1>{{ t('status_lookup_title') }}</h1>
+    <p class="muted">{{ t('status_lookup_subtitle') }}</p>
+  </div>
+
+  <form action="{{ url_for('status_lookup') }}" method="get" class="lookup-form">
+    <div class="form-group">
+      <label for="lookup_number">{{ t('created_ticket_no') }}</label>
+      <input type="text" id="lookup_number" name="number" value="{{ number }}" placeholder="TO-2026-0001" required>
+    </div>
+    <div class="form-group">
+      <label for="lookup_email">{{ t('field_email') }}</label>
+      <input type="email" id="lookup_email" name="email" value="{{ email }}" placeholder="student@apec.edu.kz" required>
+    </div>
+    <div class="lookup-submit">
+      <button type="submit" class="btn btn-primary">{{ t('btn_check_status') }}</button>
+    </div>
+  </form>
+
+  {% if sample_tickets %}
+  <div class="quick-samples">
+    <span class="muted">{{ t('quick_sample_hint') }}</span>
+    <div class="chip-row">
+      {% for st in sample_tickets %}
+      <a class="sample-chip" href="{{ url_for('status_lookup', number=st.number, email=st.client_email) }}">
+        <span class="prio-dot prio-dot-{{ st.priority }}"></span>
+        <code>{{ st.number }}</code> ({{ t('status_' ~ st.status) }})
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if lookup_error %}
+  <div class="alert alert-error">{{ lookup_error }}</div>
+  {% endif %}
+</section>
+
+{% if ticket %}
+<section class="card status-detail-card" data-ticket-card="{{ ticket.id }}">
+  <div class="status-top-row">
+    <div>
+      <span class="mono ticket-highlight">{{ ticket.number }}</span>
+      <h2>{{ ticket.location_name }} — {{ t('cat_' ~ ticket.category) }}</h2>
+      <p class="muted">{{ ticket.client_name }} ({{ ticket.client_email }})</p>
+    </div>
+    <div class="status-badges">
+      <span class="status-pill status-{{ ticket.status|replace(' ', '-')|lower }}">{{ t('status_' ~ ticket.status) }}</span>
+      <span class="prio-badge prio-{{ ticket.priority }}">{{ ticket.priority }}</span>
+    </div>
+  </div>
+
+  <!-- Stepper -->
+  {% set steps = ['New', 'In progress', 'Waiting for client', 'Resolved', 'Closed'] %}
+  <div class="stepper">
+    {% for st in steps %}
+    <div class="step-item {% if ticket.status == st %}current{% elif steps.index(st) < steps.index(ticket.status) %}done{% endif %}">
+      <span class="step-dot"></span>
+      <span class="step-label">{{ t('status_' ~ st) }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Plain-Language Promise Box (FR6) -->
+  <div class="plain-promise-box sla-border-{{ ticket.sla.color }}" id="client-sla-box-{{ ticket.id }}">
+    {% if ticket.status == 'Closed' %}
+      <p class="promise-headline">✓ {{ t('plain_closed_note') }}</p>
+    {% elif ticket.status == 'Resolved' %}
+      <p class="promise-headline">✓ {{ t('plain_resolved_note') }}</p>
+    {% elif ticket.sla.is_breached %}
+      <p class="promise-headline text-danger">⚠ {{ t('plain_overdue_note') }} ({{ t('sla_overdue_prefix') }} <span data-sla-overdue="{{ ticket.id }}">{{ ticket.overdue_words }}</span>).</p>
+    {% else %}
+      <p class="promise-headline">
+        🕒 {{ t('plain_plan_prefix') }} <strong data-sla-deadline="{{ ticket.id }}">{{ ticket.plain_deadline }}</strong>
+        (<span data-sla-left="{{ ticket.id }}">{{ ticket.time_left_words }}</span> {{ t('sla_left_suffix') }}).
+      </p>
+      {% if ticket.sla.is_paused %}
+      <p class="muted">{{ t('plain_paused_note') }}</p>
+      {% endif %}
+    {% endif %}
+
+    <div class="sla-bar-track">
+      <div
+        class="sla-bar-fill sla-bg-{{ ticket.sla.color }}"
+        data-sla-bar="{{ ticket.id }}"
+        style="width: {{ ticket.sla.percent_capped }}%;"
+      ></div>
+    </div>
+  </div>
+
+  <div class="ticket-desc-box">
+    <strong>{{ t('field_description') }}:</strong>
+    <p>{{ ticket.description }}</p>
+    {% if ticket.assigned_name %}
+    <p class="muted"><strong>{{ t('role_technician') }}:</strong> {{ ticket.assigned_name }}</p>
+    {% endif %}
+  </div>
+
+  <!-- Client Interactive Actions: Reply when Waiting, or Confirm/Reopen when Resolved (FR4 & FR6) -->
+  {% if ticket.status == 'Waiting for client' %}
+  <div class="client-action-panel" id="reply-section">
+    <h3>{{ t('client_reply_title') }}</h3>
+    <form action="{{ url_for('client_status_action') }}" method="post">
+      <input type="hidden" name="number" value="{{ ticket.number }}">
+      <input type="hidden" name="email" value="{{ ticket.client_email }}">
+      <input type="hidden" name="action" value="client_reply">
+      <div class="form-group">
+        <textarea name="note" rows="2" required placeholder="{{ t('client_reply_ph') }}"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">{{ t('btn_send_reply') }}</button>
+    </form>
+  </div>
+  {% elif ticket.status == 'Resolved' %}
+  <div class="client-action-panel" id="confirm-section">
+    <div class="confirm-reopen-grid">
+      <form action="{{ url_for('client_status_action') }}" method="post">
+        <input type="hidden" name="number" value="{{ ticket.number }}">
+        <input type="hidden" name="email" value="{{ ticket.client_email }}">
+        <input type="hidden" name="action" value="confirm_close">
+        <button type="submit" class="btn btn-success btn-block">✓ {{ t('btn_confirm_close') }}</button>
+      </form>
+
+      <form action="{{ url_for('client_status_action') }}" method="post" class="reopen-inline-form">
+        <input type="hidden" name="number" value="{{ ticket.number }}">
+        <input type="hidden" name="email" value="{{ ticket.client_email }}">
+        <input type="hidden" name="action" value="reopen">
+        <input type="text" name="note" placeholder="{{ t('reopen_placeholder') }}">
+        <button type="submit" class="btn btn-outline-danger">{{ t('btn_reopen') }}</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Activity Timeline -->
+  <div class="timeline-section">
+    <h3>{{ t('history_title') }}</h3>
+    <ul class="timeline-list">
+      {% for ev in events %}
+      <li>
+        <span class="timeline-time mono">{{ ev.time[:16]|replace('T', ' ') }}</span>
+        <span class="timeline-text">{{ ev.text }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

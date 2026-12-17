@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="page-head">
+  <div>
+    <h1>{{ t('admin_title') }}</h1>
+    <p class="muted">{{ t('admin_subtitle') }}</p>
+  </div>
+</section>
+
+{% if active_role == 'client' %}
+<div class="alert alert-info">
+  ℹ️ {{ t('access_notice') }}
+</div>
+{% endif %}
+
+<!-- Filter Bar (FR5: status, priority, location) -->
+<section class="card filter-card">
+  <form action="{{ url_for('admin_tickets') }}" method="get" class="filter-form">
+    <div class="form-group">
+      <label for="f_status">{{ t('filter_status') }}</label>
+      <select id="f_status" name="status">
+        <option value="">{{ t('filter_all') }}</option>
+        {% for st in statuses %}
+        <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ t('status_' ~ st) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="f_priority">{{ t('filter_priority') }}</label>
+      <select id="f_priority" name="priority">
+        <option value="">{{ t('filter_all') }}</option>
+        {% for p in ['P1', 'P2', 'P3', 'P4'] %}
+        <option value="{{ p }}" {% if filters.priority == p %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="f_location">{{ t('filter_location') }}</label>
+      <select id="f_location" name="location">
+        <option value="">{{ t('filter_all') }}</option>
+        <option value="Pavilion 9" {% if filters.location == 'Pavilion 9' %}selected{% endif %}>── Pavilion 9 (All Floors) ──</option>
+        <option value="Pavilion 10" {% if filters.location == 'Pavilion 10' %}selected{% endif %}>── Pavilion 10 (All Floors) ──</option>
+        {% for loc in locations %}
+        <option value="{{ loc.id }}" {% if filters.location|string == loc.id|string %}selected{% endif %}>
+          {{ loc.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-btns">
+      <button type="submit" class="btn btn-primary">{{ t('btn_apply_filter') }}</button>
+      <a href="{{ url_for('admin_tickets') }}" class="btn btn-secondary">{{ t('btn_clear_filter') }}</a>
+    </div>
+  </form>
+</section>
+
+<!-- Ticket Cards List (FR3 & FR5) -->
+<section class="ticket-queue">
+  {% for tk in tickets %}
+  <article class="card ticket-card sla-left-accent-{{ tk.sla.color }}" id="ticket-card-{{ tk.id }}" data-ticket-id="{{ tk.id }}">
+    <div class="ticket-card-grid">
+      <!-- Column 1: Ticket ID, Priority, Description -->
+      <div class="tk-main">
+        <div class="tk-top-meta">
+          <a href="{{ url_for('status_lookup', number=tk.number, email=tk.client_email) }}" class="mono ticket-link">{{ tk.number }}</a>
+          <span class="prio-badge prio-{{ tk.priority }}">{{ tk.priority }}</span>
+          <span class="status-pill status-{{ tk.status|replace(' ', '-')|lower }}">{{ t('status_' ~ tk.status) }}</span>
+          <span class="cat-tag">{{ t('cat_' ~ tk.category) }}</span>
+        </div>
+        <h3 class="tk-loc">
+          {{ tk.location_name }}
+          {% if tk.critical %}<span class="crit-star" title="Critical Location">★</span>{% endif %}
+        </h3>
+        <p class="tk-desc">{{ tk.description }}</p>
+        <div class="tk-submeta">
+          <span>👤 {{ tk.client_name }} (<code>{{ tk.client_email }}</code>)</span>
+          <span>•</span>
+          <span class="reason-tag">{{ tk.priority_reason }}</span>
+        </div>
+      </div>
+
+      <!-- Column 2: Live SLA Countdown & Progress Bar -->
+      <div class="tk-sla-panel">
+        <div class="sla-header-row">
+          <span class="sla-chip sla-chip-{{ tk.sla.color }}" data-sla-chip="{{ tk.id }}">
+            {% if tk.sla.is_stopped %}
+              {% if tk.sla.is_breached %}{{ t('sla_breached_tag') }}{% else %}{{ t('sla_stopped_tag') }}{% endif %}
+            {% elif tk.sla.is_paused %}
+              ⏸ {{ t('sla_paused_tag') }}
+            {% elif tk.sla.is_breached %}
+              ⚠ {{ t('sla_breached_tag') }}
+            {% else %}
+              <span data-sla-pct="{{ tk.id }}">{{ tk.sla.percent_used }}</span>% SLA
+            {% endif %}
+          </span>
+          <span class="mono sla-pct-num" data-sla-pct-label="{{ tk.id }}">{{ tk.sla.percent_used }}%</span>
+        </div>
+
+        <div class="sla-bar-track">
+          <div
+            class="sla-bar-fill sla-bg-{{ tk.sla.color }}"
+            data-sla-bar="{{ tk.id }}"
+            style="width: {{ tk.sla.percent_capped }}%;"
+          ></div>
+        </div>
+
+        <div class="sla-time-detail" data-sla-detail="{{ tk.id }}">
+          {% if tk.sla.is_breached %}
+            <strong class="text-danger">{{ t('sla_overdue_prefix') }} {{ tk.overdue_words }}</strong>
+          {% elif tk.sla.is_stopped %}
+            <span class="text-success">Resolved within promised time ({{ tk.sla.percent_used }}% used)</span>
+          {% else %}
+            <strong>{{ tk.time_left_words }}</strong> {{ t('sla_left_suffix') }}
+          {% endif %}
+        </div>
+        <div class="sla-due-line muted">
+          Due: <span data-sla-deadline="{{ tk.id }}">{{ tk.plain_deadline }}</span>
+        </div>
+      </div>
+
+      <!-- Column 3: Technician / Manager Controls -->
+      <div class="tk-actions">
+        {% if active_role in ('technician', 'manager') %}
+        <form action="{{ url_for('admin_update_ticket', ticket_id=tk.id) }}" method="post" class="tk-update-form">
+          <div class="tk-form-row">
+            <select name="assigned_to" aria-label="{{ t('assign_to') }}">
+              <option value="">— {{ t('unassigned') }} —</option>
+              {% for tech in technicians %}
+              <option value="{{ tech.id }}" {% if tk.assigned_to == tech.id %}selected{% endif %}>
+                {{ tech.name }}
+              </option>
+              {% endfor %}
+            </select>
+
+            <select name="status" aria-label="{{ t('change_status') }}">
+              {% for st in statuses %}
+              <option value="{{ st }}" {% if tk.status == st %}selected{% endif %}>{{ t('status_' ~ st) }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="tk-form-row">
+            <input type="text" name="comment" placeholder="{{ t('comment_note_ph') }}">
+            <button type="submit" class="btn btn-primary btn-sm">{{ t('btn_update') }}</button>
+          </div>
+        </form>
+        {% else %}
+        <div class="readonly-assignee">
+          <strong>{{ t('role_technician') }}:</strong>
+          <span>{{ tk.assigned_name or t('unassigned') }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<!-- Sent Notification Log (FR4: Proof for Demo) -->
+<section class="card notif-log-card" id="notification-log">
+  <div class="card-header">
+    <h2>{{ t('notif_log_title') }} (<span id="notif-total-badge">{{ notifications|length }}</span>)</h2>
+    <p class="muted">{{ t('notif_log_subtitle') }}</p>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('th_time') }}</th>
+          <th>{{ t('th_ticket') }}</th>
+          <th>{{ t('th_recipient') }}</th>
+          <th>{{ t('th_channel') }}</th>
+          <th>{{ t('th_subject') }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for n in notifications %}
+        <tr>
+          <td class="mono">{{ n.time[:19]|replace('T', ' ') }}</td>
+          <td><code class="mono">{{ n.ticket_number }}</code></td>
+          <td>{{ n.recipient }}</td>
+          <td><span class="channel-badge">{{ n.channel }}</span></td>
+          <td>{{ n.subject }}</td>
+          <td>
+            <button
+              type="button"
+              class="btn btn-secondary btn-xs preview-email-btn"
+              data-subject="{{ n.subject }}"
+              data-recipient="{{ n.recipient }}"
+              data-channel="{{ n.channel }}"
+              data-time="{{ n.time[:19]|replace('T', ' ') }}"
+              data-body="{{ n.body }}"
+            >
+              {{ t('btn_view_email') }}
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

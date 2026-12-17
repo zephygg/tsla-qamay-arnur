@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if created_ticket %}
+<section class="confirmation-banner" id="created-confirmation">
+  <div class="conf-header">
+    <span class="conf-check">✓</span>
+    <div>
+      <h2>{{ t('created_banner_title') }}</h2>
+      <p class="muted">{{ created_ticket.location_name }}</p>
+    </div>
+  </div>
+  <div class="conf-grid">
+    <div class="conf-item">
+      <span class="conf-label">{{ t('created_ticket_no') }}</span>
+      <strong class="mono ticket-highlight">{{ created_ticket.number }}</strong>
+    </div>
+    <div class="conf-item">
+      <span class="conf-label">{{ t('created_priority') }}</span>
+      <div>
+        <span class="prio-badge prio-{{ created_ticket.priority }}">{{ created_ticket.priority }}</span>
+        <span class="conf-sub">{{ t('prio_plain_' ~ created_ticket.priority) }}</span>
+      </div>
+    </div>
+    <div class="conf-item">
+      <span class="conf-label">{{ t('created_deadline') }}</span>
+      <strong>{{ created_ticket.plain_deadline }}</strong>
+    </div>
+    <div class="conf-item">
+      <span class="conf-label">{{ t('created_reason') }}</span>
+      <span>{{ created_ticket.priority_reason }}</span>
+    </div>
+  </div>
+  <div class="conf-actions">
+    <a class="btn btn-primary" href="{{ url_for('status_lookup', number=created_ticket.number, email=created_ticket.client_email) }}">
+      {{ t('created_open_status') }} →
+    </a>
+  </div>
+</section>
+{% endif %}
+
+<div class="two-col-layout">
+  <section class="card form-card">
+    <div class="card-header">
+      <h1>{{ t('form_title') }}</h1>
+      <p class="muted">{{ t('form_subtitle') }}</p>
+    </div>
+
+    {% if errors %}
+    <div class="alert alert-error" role="alert">
+      <ul>
+        {% for err in errors %}
+        <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <form id="maintenance-form" action="{{ url_for('submit_request') }}" method="post" novalidate>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="client_name">{{ t('field_name') }} <span class="req">*</span></label>
+          <input
+            type="text"
+            id="client_name"
+            name="client_name"
+            required
+            minlength="2"
+            maxlength="60"
+            value="{{ form_data.get('client_name', '') }}"
+            placeholder="{{ t('field_name_ph') }}"
+          >
+          <small class="field-error" id="err-name"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="client_email">{{ t('field_email') }} <span class="req">*</span></label>
+          <input
+            type="email"
+            id="client_email"
+            name="client_email"
+            required
+            maxlength="120"
+            value="{{ form_data.get('client_email', '') }}"
+            placeholder="{{ t('field_email_ph') }}"
+          >
+          <small class="field-error" id="err-email"></small>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="pavilion_filter">{{ t('field_pavilion') }}</label>
+          <select id="pavilion_filter">
+            <option value="ALL">{{ t('pavilion_all') }}</option>
+            {% for pav in pavilions %}
+            <option value="{{ pav }}">{{ pav }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="location_id">{{ t('field_location') }} <span class="req">*</span></label>
+          <select id="location_id" name="location_id" required>
+            <option value="">{{ t('field_location_ph') }}</option>
+            {% for loc in locations %}
+            <option
+              value="{{ loc.id }}"
+              data-pavilion="{{ loc.pavilion }}"
+              data-critical="{{ loc.critical }}"
+              {% if form_data.get('location_id')|string == loc.id|string %}selected{% endif %}
+            >
+              {{ loc.name }}{% if loc.critical %} ★{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+          <small class="field-hint hidden" id="critical-room-hint">⚡ {{ t('critical_badge') }}</small>
+          <small class="field-error" id="err-location"></small>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="category">{{ t('field_category') }} <span class="req">*</span></label>
+        <select id="category" name="category" required>
+          {% for cat in categories %}
+          <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>
+            {{ t('cat_' ~ cat) }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <div class="label-with-counter">
+          <label for="description">{{ t('field_description') }} <span class="req">*</span></label>
+          <span class="char-counter" id="desc-counter">0 / 500</span>
+        </div>
+        <textarea
+          id="description"
+          name="description"
+          rows="4"
+          required
+          minlength="10"
+          maxlength="500"
+          placeholder="{{ t('field_description_ph') }}"
+        >{{ form_data.get('description', '') }}</textarea>
+        <small class="field-error" id="err-description"></small>
+      </div>
+
+      <div class="form-row-2">
+        <fieldset class="radio-card-group">
+          <legend>{{ t('field_impact') }} <span class="req">*</span></legend>
+          <label class="radio-option">
+            <input type="radio" name="impact" value="low" {% if form_data.get('impact', 'medium') == 'low' %}checked{% endif %}>
+            <span>{{ t('impact_low') }}</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="impact" value="medium" {% if form_data.get('impact', 'medium') == 'medium' %}checked{% endif %}>
+            <span>{{ t('impact_medium') }}</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="impact" value="high" {% if form_data.get('impact') == 'high' %}checked{% endif %}>
+            <span>{{ t('impact_high') }}</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="radio-card-group">
+          <legend>{{ t('field_urgency') }} <span class="req">*</span></legend>
+          <label class="radio-option">
+            <input type="radio" name="urgency" value="high" {% if form_data.get('urgency') == 'high' %}checked{% endif %}>
+            <span>{{ t('urgency_high') }}</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="urgency" value="medium" {% if form_data.get('urgency', 'medium') == 'medium' %}checked{% endif %}>
+            <span>{{ t('urgency_medium') }}</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="urgency" value="low" {% if form_data.get('urgency') == 'low' %}checked{% endif %}>
+            <span>{{ t('urgency_low') }}</span>
+          </label>
+        </fieldset>
+      </div>
+
+      <div class="live-priority-preview" id="live-priority-preview">
+        <div>
+          <span class="preview-caption">Estimated Priority:</span>
+          <span class="prio-badge prio-P3" id="preview-prio-badge">P3</span>
+        </div>
+        <span class="preview-reason" id="preview-prio-reason">Medium impact + medium urgency → P3</span>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block">{{ t('btn_submit') }}</button>
+    </form>
+  </section>
+
+  <!-- Side Reference Card: ITIL SLA Promises in Plain Words -->
+  <aside class="side-stack">
+    <div class="card info-card">
+      <h3>ITIL Priority &amp; Repair Promises</h3>
+      <ul class="sla-promise-list">
+        <li>
+          <span class="prio-badge prio-P1">P1</span>
+          <div>
+            <strong>Critical — 4 working hours</strong>
+            <p>First response in 15 min. Whole pavilion outage, server room, or active exam blocked.</p>
+          </div>
+        </li>
+        <li>
+          <span class="prio-badge prio-P2">P2</span>
+          <div>
+            <strong>High — 1 working day (8 working hours)</strong>
+            <p>First response in 30 min. Classroom projector, board, or lab blocking an active lesson.</p>
+          </div>
+        </li>
+        <li>
+          <span class="prio-badge prio-P3">P3</span>
+          <div>
+            <strong>Medium — 3 working days</strong>
+            <p>First response in 2 working hours. Equipment needed within 24 hours or single lab workstation.</p>
+          </div>
+        </li>
+        <li>
+          <span class="prio-badge prio-P4">P4</span>
+          <div>
+            <strong>Low — 5 working days</strong>
+            <p>First response in 1 working day. Routine office printer, minor adjustment, no urgent lesson block.</p>
+          </div>
+        </li>
+      </ul>
+      <div class="campus-note">
+        <strong>APEC Campus Hours:</strong> Monday–Friday, 09:00–19:20 (Break 12:50–13:30), <code>Asia/Atyrau</code>.
+        Critical rooms (Server Room 105, Exam Hall 111, Exam Lab 201) automatically receive +1 priority level.
+      </div>
+    </div>
+  </aside>
+</div>
+
+{% endblock %}

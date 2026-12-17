@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ t('app_title') }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem('apec_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+  </script>
+</head>
+<body>
+  <!-- Top Enterprise Brand & Navigation Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="{{ url_for('request_form') }}" class="brand">
+        <div class="brand-mark">APEC</div>
+        <div class="brand-copy">
+          <span class="brand-title">{{ t('app_title') }}</span>
+          <span class="brand-subtitle">{{ t('app_subtitle') }}</span>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="Main Navigation">
+        <a href="{{ url_for('request_form') }}" class="nav-link {% if request.endpoint == 'request_form' %}active{% endif %}">
+          {{ t('nav_new_request') }}
+        </a>
+        <a href="{{ url_for('status_lookup') }}" class="nav-link {% if request.endpoint == 'status_lookup' %}active{% endif %}">
+          {{ t('nav_track_status') }}
+        </a>
+        <a href="{{ url_for('admin_tickets') }}" class="nav-link {% if request.endpoint == 'admin_tickets' %}active{% endif %}">
+          {{ t('nav_tech_desk') }}
+        </a>
+        <a href="{{ url_for('statistics_dashboard') }}" class="nav-link {% if request.endpoint == 'statistics_dashboard' %}active{% endif %}">
+          {{ t('nav_statistics') }}
+        </a>
+      </nav>
+
+      <div class="header-controls">
+        <!-- Role Switcher (FR5) -->
+        <form action="{{ url_for('set_role') }}" method="post" class="role-form">
+          <label for="role-select" class="sr-only">{{ t('role_label') }}</label>
+          <select id="role-select" name="role" onchange="this.form.submit()" class="role-select" title="{{ t('role_label') }}">
+            <option value="client" {% if active_role == 'client' %}selected{% endif %}>👤 {{ t('role_client') }}</option>
+            <option value="technician" {% if active_role == 'technician' %}selected{% endif %}>🔧 {{ t('role_technician') }}</option>
+            <option value="manager" {% if active_role == 'manager' %}selected{% endif %}>🛡️ {{ t('role_manager') }}</option>
+          </select>
+        </form>
+
+        <!-- Trilingual Switcher (EN default, RU, KZ) -->
+        <div class="lang-switch" role="group" aria-label="Language Switcher">
+          <a href="{{ url_for('set_language', lang_code='en') }}" class="lang-btn {% if lang == 'en' %}active{% endif %}">EN</a>
+          <a href="{{ url_for('set_language', lang_code='ru') }}" class="lang-btn {% if lang == 'ru' %}active{% endif %}">RU</a>
+          <a href="{{ url_for('set_language', lang_code='kz') }}" class="lang-btn {% if lang == 'kz' %}active{% endif %}">KZ</a>
+        </div>
+
+        <!-- Light / Dark Theme Toggle -->
+        <button type="button" id="theme-toggle-btn" class="icon-btn" title="{{ t('theme_toggle') }}">
+          <span id="theme-icon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Demo SLA Clock & Speed Multiplier Bar (FR3: x1, x60, x600) -->
+  <div class="demo-bar">
+    <div class="container demo-bar-inner">
+      <div class="demo-clock-group">
+        <span class="status-dot {% if is_business_now %}online{% else %}offline{% endif %}" id="biz-hours-dot"></span>
+        <span class="demo-label">{{ t('demo_clock_label') }}:</span>
+        <code id="virtual-clock-display" class="clock-code">{{ virtual_now_display }}</code>
+        <span class="schedule-pill">{{ t('hero_badge') }}</span>
+      </div>
+
+      <div class="demo-actions">
+        <span class="demo-label">{{ t('demo_speed_label') }}:</span>
+        <div class="speed-group" role="group" aria-label="Demo Speed Multiplier">
+          <button type="button" class="speed-btn {% if demo_speed == 1 %}active{% endif %}" data-speed="1">×1</button>
+          <button type="button" class="speed-btn {% if demo_speed == 60 %}active{% endif %}" data-speed="60">×60</button>
+          <button type="button" class="speed-btn {% if demo_speed == 600 %}active{% endif %}" data-speed="600">×600</button>
+        </div>
+        <button type="button" id="btn-advance-30m" class="demo-action-btn" title="Jump +30 working minutes">+30m</button>
+        <button type="button" id="btn-snap-workday" class="demo-action-btn">{{ t('btn_snap_workday') }}</button>
+        <button type="button" id="btn-reset-demo" class="demo-action-btn danger">{{ t('btn_reset_demo') }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="main-content container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>{{ college_name }} • Maintenance Request Service Prototype (Topic №10)</span>
+      <span>ITIL 4 Priority Matrix &amp; Business-Hours SLA Engine • Offline Ready</span>
+    </div>
+  </footer>
+
+  <!-- Email Preview Modal -->
+  <div id="email-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-email-subject">Notification Preview</h3>
+        <button type="button" id="modal-close-btn" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-meta">
+        <div><strong>To:</strong> <span id="modal-email-to"></span></div>
+        <div><strong>Channel:</strong> <span id="modal-email-channel"></span></div>
+        <div><strong>Sent:</strong> <span id="modal-email-time"></span></div>
+      </div>
+      <pre id="modal-email-body" class="modal-body-pre"></pre>
+    </div>
+  </div>
+
+  <script>
+    window.APEC_I18N = {{ i18n_json | tojson }};
+    window.APEC_INITIAL_SPEED = {{ demo_speed }};
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
